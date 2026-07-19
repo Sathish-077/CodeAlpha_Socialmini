@@ -1,0 +1,166 @@
+{% extends 'core/base.html' %}
+{% load core_extras %}
+{% block title %}{{ author.username }}'s story — SocialMini{% endblock %}
+{% block content %}
+<div class="story-viewer">
+  <div class="story-viewer-progress">
+    {% for s in stories %}
+      <span class="story-progress-seg {% if forloop.counter0 <= idx %}filled{% endif %}"></span>
+    {% endfor %}
+  </div>
+
+  <div class="story-viewer-header">
+    <a href="{% url 'profile' username=author.username %}" class="story-viewer-user">
+      {% avatar author 'sm' %}
+      <div>
+        <strong>{{ author.username }}{% if author.profile.is_premium %} <span class="premium-badge" title="Premium">👑</span>{% endif %}</strong>
+        <span class="muted">{{ current.created_at|timesince }} ago</span>
+      </div>
+    </a>
+    <div class="story-viewer-actions">
+      {% if author == request.user %}
+      <form method="post" action="{% url 'story_delete' story_id=current.id %}" class="story-delete-form">
+        {% csrf_token %}
+        <button type="submit" class="btn-ghost story-viewer-delete" title="Delete story">🗑</button>
+      </form>
+      {% endif %}
+      <a href="{% url 'feed' %}" class="btn-ghost story-viewer-close" title="Close">✕</a>
+    </div>
+  </div>
+
+  <div class="story-viewer-media">
+    {% if current.shared_post %}
+      <div class="story-shared-post">
+        <div class="story-shared-post-header">
+          {% avatar current.shared_post.author 'xs' %}
+          <strong>{{ current.shared_post.author.username }}</strong>
+        </div>
+        {% if current.shared_post.video %}
+          <video controls class="post-video" src="{{ current.shared_post.video.url }}"></video>
+        {% elif current.shared_post.images.all %}
+          <img src="{{ current.shared_post.images.all.0.image.url }}" alt="" />
+        {% endif %}
+        {% if current.shared_post.content %}<p class="story-shared-post-content">{{ current.shared_post.content|truncatechars:120 }}</p>{% endif %}
+        <a href="{% url 'post_detail' post_id=current.shared_post.id %}" class="btn btn-sm btn-outline">View post</a>
+      </div>
+    {% else %}
+      <img src="{{ current.image.url }}" alt="" />
+    {% endif %}
+    {% if current.caption %}<p class="story-caption">{{ current.caption }}</p>{% endif %}
+  </div>
+
+  <div class="story-viewer-nav">
+    {% if has_prev %}<a href="?n={{ idx|add:'-1' }}" class="story-nav-btn prev" title="Previous">‹</a>{% endif %}
+    {% if has_next %}
+      <a href="?n={{ idx|add:'1' }}" class="story-nav-btn next" title="Next">›</a>
+    {% else %}
+      <a href="{% url 'feed' %}" class="story-nav-btn next" title="Done">✓</a>
+    {% endif %}
+  </div>
+
+  {% if is_owner %}
+  <button type="button" class="story-viewers-toggle" data-panel-target="story-viewers-panel">
+    👁 {{ viewers|length }} view{{ viewers|length|pluralize }}
+  </button>
+  <div id="story-viewers-panel" class="story-viewers-panel hidden">
+    <div class="story-viewers-panel-header">
+      <strong>Viewers</strong>
+      <button type="button" class="btn-ghost story-viewers-close" data-panel-target="story-viewers-panel">✕</button>
+    </div>
+    {% if viewers %}
+    <div class="story-viewers-list">
+      {% for v in viewers %}
+      <a href="{% url 'profile' username=v.user.username %}" class="story-viewer-row">
+        {% avatar v.user 'sm' %}
+        <span class="story-viewer-name">{{ v.user.username }}</span>
+        {% if v.emoji %}<span class="story-viewer-reaction">{{ v.emoji }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted story-viewers-empty">No views yet.</p>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="story-reactions-bar" data-story-id="{{ current.id }}" data-csrf="{{ csrf_token }}">
+    {% for emoji in reaction_emojis %}
+    <button type="button" class="story-reaction-btn {% if my_reaction == emoji %}active{% endif %}" data-emoji="{{ emoji }}">{{ emoji }}</button>
+    {% endfor %}
+  </div>
+  <div class="story-reply-row" data-story-id="{{ current.id }}" data-csrf="{{ csrf_token }}">
+    <input type="text" class="story-reply-input" placeholder="Reply to {{ author.username }}…" maxlength="1000" />
+    <button type="button" class="btn btn-sm btn-primary story-reply-submit">Send</button>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('submit', (e) => {
+  if (e.target.matches('.story-delete-form')) {
+    if (!confirm('Delete this story?')) e.preventDefault();
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const toggle = e.target.closest('[data-panel-target]');
+  if (!toggle) return;
+  const panel = document.getElementById(toggle.dataset.panelTarget);
+  if (panel) panel.classList.toggle('hidden');
+});
+
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.story-reaction-btn');
+  if (!btn) return;
+  const bar = btn.closest('.story-reactions-bar');
+  const storyId = bar.dataset.storyId;
+  const csrf = bar.dataset.csrf;
+  const emoji = btn.dataset.emoji;
+
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/stories/${storyId}/react/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emoji }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      bar.querySelectorAll('.story-reaction-btn').forEach(b => b.classList.remove('active'));
+      if (data.reacted) btn.classList.add('active');
+    }
+  } catch (err) {
+    console.error('Story reaction failed:', err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.story-reply-submit');
+  if (!btn) return;
+  const row = btn.closest('.story-reply-row');
+  const input = row.querySelector('.story-reply-input');
+  const content = input.value.trim();
+  if (!content) return;
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/stories/${row.dataset.storyId}/reply/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': row.dataset.csrf, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      input.value = '';
+      input.placeholder = 'Reply sent!';
+    }
+  } catch (err) {
+    console.error('Story reply failed:', err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}

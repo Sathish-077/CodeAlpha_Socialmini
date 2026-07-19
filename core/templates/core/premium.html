@@ -1,0 +1,47 @@
+{% extends 'core/base.html' %}
+{% block title %}Premium — SocialMini{% endblock %}
+{% block content %}
+<div class="narrow-layout premium-page">
+
+  <div class="card premium-hero">
+    <span class="premium-crown">👑</span>
+    <h2>SocialMini Premium</h2>
+    {% if profile.is_premium %}
+      <p class="muted">You've been Premium since {{ profile.premium_since|date:"M d, Y" }}.</p>
+    {% else %}
+      <p class="muted">Unlock more room to post and a more personal profile.</p>
+    {% endif %}
+  </div>
+
+  <div class="card premium-features">
+    <h3 class="card-title">What you get</h3>
+    <ul class="premium-feature-list">
+      <li><span class="feature-icon">✎</span> Post up to <strong>2,000</strong> characters instead of 500</li>
+      <li><span class="feature-icon">🎨</span> Gradient avatar — pick a second color, not just one</li>
+      <li><span class="feature-icon">📝</span> Longer bio — up to 1,000 characters instead of 300</li>
+      <li><span class="feature-icon">👑</span> A Premium badge next to your name on posts &amp; comments</li>
+    </ul>
+  </div>
+
+  <div class="card premium-plan-card">
+    {% if profile.is_premium %}
+      <div class="premium-status">
+        <span class="badge-premium">👑 Premium active</span>
+        <p class="muted">This is a demo toggle — no real payment is processed.</p>
+      </div>
+      <form method="post" action="{% url 'premium_cancel' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline btn-full">Cancel Premium</button>
+      </form>
+    {% else %}
+      <div class="premium-price"><span>$4.99</span><span class="muted">/month</span></div>
+      <form method="post" action="{% url 'premium_upgrade' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-full">Upgrade to Premium</button>
+      </form>
+      <p class="muted premium-disclaimer">Demo mode — this flips a flag on your account, no card required.</p>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

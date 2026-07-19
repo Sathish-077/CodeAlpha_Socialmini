@@ -1,0 +1,23 @@
+{% load core_extras %}
+<div class="comment-item {% if is_reply %}comment-reply{% endif %}" id="comment-{{ comment.id }}">
+  {% avatar comment.author 'xs' %}
+  <div class="comment-body">
+    <a href="{% url 'profile' username=comment.author.username %}"><strong>{{ comment.author.username }}{% if comment.author.profile.is_premium %} <span class="premium-badge" title="Premium">👑</span>{% endif %}</strong></a>
+    <span class="comment-content">{{ comment.content }}</span>{% if comment.edited %} <span class="muted comment-edited">(edited)</span>{% endif %}
+    <span class="muted comment-time">{{ comment.created_at|timesince }} ago</span>
+    <div class="comment-meta">
+      <button class="comment-like-btn {% if comment.id in liked_comment_ids %}liked{% endif %}" data-comment-id="{{ comment.id }}" data-csrf="{{ csrf_token }}">
+        {% if comment.id in liked_comment_ids %}♥{% else %}♡{% endif %} <span class="comment-like-count">{{ comment.likes.count }}</span>
+      </button>
+      {% if not is_reply %}
+      <button class="comment-reply-btn" data-comment-id="{{ comment.id }}" data-post-id="{{ comment.post_id }}" data-username="{{ comment.author.username }}">Reply</button>
+      {% endif %}
+      {% if comment.author == request.user %}
+      <button class="comment-edit-btn" data-comment-id="{{ comment.id }}" data-csrf="{{ csrf_token }}">Edit</button>
+      {% endif %}
+    </div>
+  </div>
+  {% if comment.author == request.user %}
+  <button class="btn-ghost delete-comment-btn" data-comment-id="{{ comment.id }}" data-csrf="{{ csrf_token }}">✕</button>
+  {% endif %}
+</div>

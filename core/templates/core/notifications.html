@@ -1,0 +1,57 @@
+{% extends 'core/base.html' %}
+{% load core_extras %}
+{% block title %}Notifications — SocialMini{% endblock %}
+{% block content %}
+<div class="narrow-layout">
+  <h2 class="page-title">Notifications</h2>
+
+  {% if notifications %}
+    <div class="card notification-list">
+      {% for n in notifications %}
+      <div class="notification-row {% if not n.is_read %}unread{% endif %}">
+        <a href="{{ n.get_absolute_target_url }}" class="notification-row-link">
+          {% avatar n.actor 'sm' %}
+          <span class="notification-icon">
+            {% if n.verb == 'like' %}♥{% elif n.verb == 'comment' %}💬{% elif n.verb == 'follow' %}➕{% elif n.verb == 'story_reaction' %}❤️{% elif n.verb == 'follow_request' %}🔒{% elif n.verb == 'tagged' %}🏷️{% elif n.verb == 'mention' %}@{% elif n.verb == 'story_reply' %}↩️{% else %}✉️{% endif %}
+          </span>
+          <div class="notification-body">
+            <span>
+              <strong>{{ n.actor.username }}</strong>
+              {% if n.verb == 'like' %}liked your {% if n.reel_id %}reel{% else %}post{% endif %}
+              {% elif n.verb == 'comment' %}commented on your {% if n.reel_id %}reel{% else %}post{% endif %}
+              {% elif n.verb == 'follow' %}started following you
+              {% elif n.verb == 'story_reaction' %}reacted to your story
+              {% elif n.verb == 'follow_request' %}requested to follow you
+              {% elif n.verb == 'tagged' %}tagged you in a post
+              {% elif n.verb == 'mention' %}mentioned you in a comment
+              {% elif n.verb == 'story_reply' %}replied to your story
+              {% else %}sent you a message
+              {% endif %}
+            </span>
+            <span class="muted notification-time">{{ n.created_at|timesince }} ago</span>
+          </div>
+        </a>
+        {% if n.verb == 'follow_request' and n.actor_id in pending_requests %}
+        <div class="notification-actions">
+          <form method="post" action="{% url 'respond_follow_request' request_id=pending_requests|dict_get:n.actor_id action='accept' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-primary">Accept</button>
+          </form>
+          <form method="post" action="{% url 'respond_follow_request' request_id=pending_requests|dict_get:n.actor_id action='decline' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline">Decline</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🔔</div>
+      <h3>No notifications yet</h3>
+      <p>Likes, comments, follows, and messages will show up here.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

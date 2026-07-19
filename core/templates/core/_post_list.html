@@ -1,0 +1,6 @@
+{% for post in posts %}
+  {% include 'core/_post_card.html' %}
+{% endfor %}
+{% if has_next %}
+<div class="scroll-sentinel" data-next-url="?{{ next_query }}"></div>
+{% endif %}

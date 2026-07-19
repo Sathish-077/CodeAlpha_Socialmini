@@ -1,0 +1,35 @@
+{% extends 'core/base.html' %}
+{% block title %}Explore — SocialMini{% endblock %}
+{% block content %}
+<div class="feed-layout">
+  <div class="feed-main">
+    <h2 class="page-title">Explore</h2>
+    <div class="explore-tabs">
+      <a href="?sort=latest" class="tab-btn {% if sort == 'latest' %}active{% endif %}">Latest</a>
+      <a href="?sort=trending" class="tab-btn {% if sort == 'trending' %}active{% endif %}">Trending</a>
+      <a href="?sort=recommended" class="tab-btn {% if sort == 'recommended' %}active{% endif %}">Recommended</a>
+    </div>
+    {% if posts %}
+      <div id="post-list">
+        {% include 'core/_post_list.html' %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">✦</div>
+        <h3>Nothing here yet</h3>
+        <p>Be the first to post something!</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const likedIds = new Set([{% for pid in liked_post_ids %}{{ pid }},{% endfor %}]);
+document.querySelectorAll('.like-btn').forEach(btn => {
+  const pid = parseInt(btn.dataset.postId);
+  if (likedIds.has(pid)) { btn.classList.add('liked'); btn.querySelector('.like-icon').textContent = '♥'; }
+});
+</script>
+{% endblock %}

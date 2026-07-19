@@ -1,0 +1,28 @@
+{% load core_extras %}
+<div class="reel-card" id="reel-{{ reel.id }}">
+  <video class="reel-video" src="{{ reel.video.url }}" loop playsinline muted></video>
+  <div class="reel-overlay">
+    <a href="{% url 'profile' username=reel.author.username %}" class="reel-author">
+      {% avatar reel.author 'sm' %}
+      <strong>@{{ reel.author.username }}</strong>
+    </a>
+    {% if reel.caption %}<p class="reel-caption">{{ reel.caption }}</p>{% endif %}
+  </div>
+  <div class="reel-actions">
+    <button class="reel-like-btn {% if reel.id in liked_reel_ids %}liked{% endif %}" data-reel-id="{{ reel.id }}" data-csrf="{{ csrf_token }}">
+      <span class="reel-like-icon">{% if reel.id in liked_reel_ids %}♥{% else %}♡{% endif %}</span>
+      <span class="reel-like-count">{{ reel.likes.count }}</span>
+    </button>
+    <a href="{% url 'reel_detail' reel_id=reel.id %}" class="reel-action-link">💬<span>{{ reel.comments.count }}</span></a>
+    <button class="reel-save-btn {% if reel.id in saved_reel_ids %}saved{% endif %}" data-reel-id="{{ reel.id }}" data-csrf="{{ csrf_token }}">
+      {% if reel.id in saved_reel_ids %}🔖{% else %}📑{% endif %}
+    </button>
+    <button class="reel-share-btn" data-reel-id="{{ reel.id }}" data-csrf="{{ csrf_token }}">↗</button>
+    {% if reel.author == request.user %}
+    <form method="post" action="{% url 'reel_delete' reel_id=reel.id %}" class="delete-form reel-delete-form">
+      {% csrf_token %}
+      <button type="submit" class="reel-action-link" title="Delete">✕</button>
+    </form>
+    {% endif %}
+  </div>
+</div>

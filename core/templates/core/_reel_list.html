@@ -1,0 +1,6 @@
+{% for reel in reels %}
+  {% include 'core/_reel_card.html' %}
+{% endfor %}
+{% if has_next %}
+<div class="scroll-sentinel" data-next-url="?{{ next_query }}"></div>
+{% endif %}

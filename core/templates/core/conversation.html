@@ -1,0 +1,124 @@
+{% extends 'core/base.html' %}
+{% load core_extras %}
+{% block title %}Chat with @{{ partner.username }} — SocialMini{% endblock %}
+{% block content %}
+<div class="narrow-layout chat-layout">
+  <a href="{% url 'inbox' %}" class="back-link">← Messages</a>
+
+  <div class="card chat-card">
+    <div class="chat-header">
+      <a href="{% url 'profile' username=partner.username %}" class="chat-header-user">
+        {% avatar partner 'sm' %}
+        <div>
+          <strong>{{ partner.get_full_name|default:partner.username }}{% if partner.profile.is_premium %} <span class="premium-badge" title="Premium">👑</span>{% endif %}</strong>
+          <span class="muted">@{{ partner.username }}</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="chat-thread" id="conversation-thread">
+      {% for msg in thread %}
+      <div class="chat-bubble-row {% if msg.sender == request.user %}mine{% else %}theirs{% endif %}">
+        <div class="chat-bubble">
+          {% if msg.reply_to_story_id %}<div class="chat-shared-label">↩️ Replied to your story</div>{% endif %}
+          {% if msg.shared_post %}
+          <a href="{% url 'post_detail' post_id=msg.shared_post.id %}" class="chat-shared-post">
+            {% if msg.shared_post.images.all %}<img src="{{ msg.shared_post.images.all.0.image.url }}" alt="" />{% endif %}
+            <span>Post by @{{ msg.shared_post.author.username }}</span>
+          </a>
+          {% elif msg.shared_reel %}
+          <a href="{% url 'reel_detail' reel_id=msg.shared_reel.id %}" class="chat-shared-post">
+            <span>Reel by @{{ msg.shared_reel.author.username }}</span>
+          </a>
+          {% endif %}
+          {{ msg.content }}<span class="chat-time">{{ msg.created_at|date:"g:i A" }}</span>
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state small">Say hello 👋</div>
+      {% endfor %}
+    </div>
+
+    <form id="message-form" class="chat-input-row" data-partner="{{ partner.username }}" data-csrf="{{ csrf_token }}" data-last-id="{{ last_message_id }}">
+      <input type="text" id="message-input" placeholder="Write a message…" maxlength="1000" autocomplete="off" required />
+      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const container = document.getElementById('conversation-thread');
+  const form = document.getElementById('message-form');
+  const input = document.getElementById('message-input');
+  const partner = form.dataset.partner;
+  const csrf = form.dataset.csrf;
+  let lastId = parseInt(form.dataset.lastId || '0', 10);
+
+  function scrollToBottom() {
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function renderBubble(msg) {
+    const emptyState = container.querySelector('.empty-state');
+    if (emptyState) emptyState.remove();
+    const div = document.createElement('div');
+    div.className = 'chat-bubble-row ' + (msg.is_mine ? 'mine' : 'theirs');
+    let sharedLabel = '';
+    if (msg.is_story_reply) sharedLabel = '<div class="chat-shared-label">↩️ Replied to your story</div>';
+    else if (msg.shared_post_id) sharedLabel = `<a href="/post/${msg.shared_post_id}/" class="chat-shared-post"><span>Shared a post</span></a>`;
+    else if (msg.shared_reel_id) sharedLabel = `<a href="/reels/${msg.shared_reel_id}/" class="chat-shared-post"><span>Shared a reel</span></a>`;
+    div.innerHTML = `<div class="chat-bubble">${sharedLabel}${escHtml(msg.content)}<span class="chat-time">${msg.created_at}</span></div>`;
+    container.appendChild(div);
+  }
+
+  scrollToBottom();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const content = input.value.trim();
+    if (!content) return;
+    input.disabled = true;
+    try {
+      const res = await fetch(`/messages/${partner}/send/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        renderBubble({ content: data.content, created_at: data.created_at, is_mine: true });
+        lastId = data.id;
+        input.value = '';
+        scrollToBottom();
+      }
+    } catch (err) {
+      console.error('Send message failed:', err);
+    } finally {
+      input.disabled = false;
+      input.focus();
+    }
+  });
+
+  async function poll() {
+    try {
+      const res = await fetch(`/messages/${partner}/poll/?after=${lastId}`);
+      const data = await res.json();
+      if (data.messages && data.messages.length) {
+        data.messages.forEach(m => {
+          renderBubble(m);
+          lastId = m.id;
+        });
+        scrollToBottom();
+      }
+    } catch (err) {
+      console.error('Poll failed:', err);
+    }
+  }
+
+  setInterval(poll, 3000);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends 'core/base.html' %}
+{% load core_extras %}
+{% block title %}Home — SocialMini{% endblock %}
+{% block content %}
+<div class="feed-layout">
+
+  <!-- Main Feed -->
+  <div class="feed-main">
+
+    <!-- Stories Bar -->
+    <div class="stories-bar">
+      {% for group in story_groups %}
+        {% if group.author == user %}
+        <div class="story-item">
+          {% if group.stories %}
+            <a href="{% url 'story_view' username=user.username %}" class="story-avatar-wrap {% if group.has_unseen %}unseen{% else %}seen{% endif %}">
+              {% avatar user 'lg' %}
+            </a>
+            <label for="story-shared-upload" class="story-add-mini" title="Add to your story">+</label>
+          {% else %}
+            <label for="story-shared-upload" class="story-avatar-wrap add">
+              {% avatar user 'lg' %}
+              <span class="story-add-badge">+</span>
+            </label>
+          {% endif %}
+          <span class="story-label">Your story</span>
+        </div>
+        {% else %}
+        <a href="{% url 'story_view' username=group.author.username %}" class="story-item">
+          <div class="story-avatar-wrap {% if group.has_unseen %}unseen{% else %}seen{% endif %}">
+            {% avatar group.author 'lg' %}
+          </div>
+          <span class="story-label">{{ group.author.username }}</span>
+        </a>
+        {% endif %}
+      {% empty %}
+        <div class="story-item">
+          <label for="story-shared-upload" class="story-avatar-wrap add">
+            {% avatar user 'lg' %}
+            <span class="story-add-badge">+</span>
+          </label>
+          <span class="story-label">Your story</span>
+        </div>
+      {% endfor %}
+    </div>
+    <form method="post" action="{% url 'story_create' %}" enctype="multipart/form-data" id="story-upload-form" hidden>
+      {% csrf_token %}
+      <input type="file" name="image" accept="image/*" id="story-shared-upload" />
+    </form>
+
+    <!-- New Post Composer -->
+    <div class="card composer">
+      <div class="composer-avatar">
+        {% avatar user 'sm' %}
+      </div>
+      <form method="post" action="{% url 'create_post' %}" class="composer-form" enctype="multipart/form-data">
+        {% csrf_token %}
+        <textarea name="content" placeholder="What's on your mind?" maxlength="{{ user.profile.post_limit }}" rows="2"></textarea>
+        <div class="composer-image-preview" id="composer-image-preview"></div>
+        <input type="text" name="location" class="composer-extra-input" placeholder="📍 Add location (optional)" maxlength="140" />
+        <input type="text" name="tagged_usernames" class="composer-extra-input" placeholder="🏷️ Tag people (e.g. @alice @bob)" />
+        <div class="composer-footer">
+          <div class="composer-footer-left">
+            <label class="composer-image-btn" title="Add up to 5 images">
+              🖼️
+              <input type="file" name="images" id="composer-image-input" accept="image/*" multiple hidden />
+            </label>
+            <label class="composer-image-btn" title="Add a video (max 25MB)">
+              🎬
+              <input type="file" name="video" accept="video/mp4,video/webm,video/quicktime" hidden />
+            </label>
+            <span class="char-counter"><span id="cc">0</span>/{{ user.profile.post_limit }}</span>
+            {% if not user.profile.is_premium %}<a href="{% url 'premium' %}" class="premium-hint">👑 Get 2,000 chars with Premium</a>{% endif %}
+          </div>
+          <button type="submit" class="btn btn-primary">Post</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Posts & Reels -->
+    {% if feed_items %}
+      <div id="post-list">
+        {% include 'core/_feed_list.html' %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">✦</div>
+        <h3>Your feed is quiet</h3>
+        <p>Follow some people to see their posts here, or share something yourself.</p>
+        <a href="{% url 'explore' %}" class="btn btn-outline">Explore posts</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="feed-sidebar">
+    <!-- Current User -->
+    <div class="card sidebar-profile">
+      <a href="{% url 'profile' username=user.username %}" class="sidebar-user">
+        {% avatar user 'lg' %}
+        <div>
+          <strong>{{ user.get_full_name|default:user.username }}</strong>
+          <span class="muted">@{{ user.username }}</span>
+        </div>
+      </a>
+      <div class="profile-mini-stats">
+        <a href="{% url 'profile' username=user.username %}">
+          <strong>{{ user.posts.count }}</strong> <span>Posts</span>
+        </a>
+        <a href="{% url 'profile' username=user.username %}">
+          <strong>{{ user.followers.count }}</strong> <span>Followers</span>
+        </a>
+        <a href="{% url 'profile' username=user.username %}">
+          <strong>{{ user.following.count }}</strong> <span>Following</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Suggested Users -->
+    {% if suggested %}
+    <div class="card">
+      <h4 class="sidebar-heading">People to follow</h4>
+      {% for su in suggested %}
+      <div class="suggestion-row">
+        <a href="{% url 'profile' username=su.username %}" class="suggestion-user">
+          {% avatar su 'sm' %}
+          <div>
+            <strong>{{ su.get_full_name|default:su.username }}</strong>
+            <span class="muted">@{{ su.username }}</span>
+          </div>
+        </a>
+        <button class="btn btn-outline btn-sm follow-btn"
+                data-username="{{ su.username }}"
+                data-following="false">Follow</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </aside>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Story upload: opening the shared file input auto-submits the story form
+const storyInput = document.getElementById('story-shared-upload');
+if (storyInput) {
+  storyInput.addEventListener('change', () => {
+    if (storyInput.files.length) document.getElementById('story-upload-form').submit();
+  });
+}
+
+// Char counter
+const ta = document.querySelector('.composer-form textarea');
+const cc = document.getElementById('cc');
+if (ta) ta.addEventListener('input', () => cc.textContent = ta.value.length);
+
+// Composer image preview — supports up to 5 images with individual removal
+const imgInput = document.getElementById('composer-image-input');
+const imgPreview = document.getElementById('composer-image-preview');
+const MAX_COMPOSER_IMAGES = 5;
+let composerFiles = [];
+
+function syncComposerInput() {
+  const dt = new DataTransfer();
+  composerFiles.forEach(f => dt.items.add(f));
+  imgInput.files = dt.files;
+}
+
+function renderComposerPreviews() {
+  imgPreview.innerHTML = '';
+  composerFiles.forEach((file, i) => {
+    const thumb = document.createElement('div');
+    thumb.className = 'composer-image-thumb';
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(file);
+    img.alt = '';
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'composer-image-remove';
+    removeBtn.textContent = '✕';
+    removeBtn.addEventListener('click', () => {
+      composerFiles.splice(i, 1);
+      syncComposerInput();
+      renderComposerPreviews();
+    });
+    thumb.appendChild(img);
+    thumb.appendChild(removeBtn);
+    imgPreview.appendChild(thumb);
+  });
+}
+
+if (imgInput) {
+  imgInput.addEventListener('change', () => {
+    composerFiles = composerFiles.concat(Array.from(imgInput.files)).slice(0, MAX_COMPOSER_IMAGES);
+    syncComposerInput();
+    renderComposerPreviews();
+  });
+}
+
+// Like buttons (set initial state from Django)
+const likedIds = new Set([{% for pid in liked_post_ids %}{{ pid }},{% endfor %}]);
+document.querySelectorAll('.like-btn').forEach(btn => {
+  const pid = parseInt(btn.dataset.postId);
+  if (likedIds.has(pid)) {
+    btn.classList.add('liked');
+    btn.querySelector('.like-icon').textContent = '♥';
+  }
+});
+</script>
+{% endblock %}
+

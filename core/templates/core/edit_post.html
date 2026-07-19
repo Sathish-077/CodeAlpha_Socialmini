@@ -1,0 +1,60 @@
+{% extends 'core/base.html' %}
+{% block title %}Edit post — SocialMini{% endblock %}
+{% block content %}
+<div class="narrow-layout">
+  <div class="card">
+    <h2 class="card-title">Edit post</h2>
+    <form method="post" class="edit-form" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if post.images.all %}
+      <div class="form-group">
+        <label>Current images</label>
+        <div class="post-images count-{{ post.images.count }}">
+          {% for img in post.images.all %}<img src="{{ img.image.url }}" alt="" />{% endfor %}
+        </div>
+        <p class="muted">Adding new images below appends to this post.</p>
+      </div>
+      {% endif %}
+      {% if post.video %}
+      <div class="form-group">
+        <label>Current video</label>
+        <video controls class="post-video" src="{{ post.video.url }}"></video>
+      </div>
+      {% endif %}
+      <div class="form-group">
+        <label>Caption</label>
+        {{ form.content }}
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        {{ form.location }}
+      </div>
+      <div class="form-group">
+        <label>Tag people</label>
+        {{ form.tagged_usernames }}
+      </div>
+      {% if not post.video %}
+      <div class="form-group">
+        <label>Add more images</label>
+        {{ form.images }}
+      </div>
+      {% endif %}
+      {% if not post.images.all %}
+      <div class="form-group">
+        <label>Replace video</label>
+        {{ form.video }}
+      </div>
+      {% endif %}
+      {% if form.errors %}
+      <div class="form-error">
+        {% for field, errors in form.errors.items %}{{ errors|join:" " }} {% endfor %}
+      </div>
+      {% endif %}
+      <div class="form-actions">
+        <a href="{% url 'post_detail' post_id=post.id %}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

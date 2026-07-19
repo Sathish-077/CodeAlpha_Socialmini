@@ -1,0 +1,47 @@
+{% extends 'core/base.html' %}
+{% load core_extras %}
+{% block title %}Reel by @{{ reel.author.username }} — SocialMini{% endblock %}
+{% block content %}
+<div class="narrow-layout">
+  <a href="{% url 'reels_feed' %}" class="back-link">← Back to Reels</a>
+
+  <div class="card">
+    <div class="post-header">
+      <a href="{% url 'profile' username=reel.author.username %}" class="post-author">
+        {% avatar reel.author 'sm' %}
+        <div><strong>{{ reel.author.username }}</strong></div>
+      </a>
+    </div>
+    <video controls class="post-video" src="{{ reel.video.url }}"></video>
+    {% if reel.caption %}<p>{{ reel.caption }}</p>{% endif %}
+    <div class="post-actions">
+      <button class="reel-like-btn action-btn {% if liked %}liked{% endif %}" data-reel-id="{{ reel.id }}" data-csrf="{{ csrf_token }}">
+        <span class="reel-like-icon">{% if liked %}♥{% else %}♡{% endif %}</span>
+        <span class="reel-like-count">{{ reel.likes.count }}</span>
+      </button>
+      <button class="reel-save-btn action-btn {% if saved %}saved{% endif %}" data-reel-id="{{ reel.id }}" data-csrf="{{ csrf_token }}">
+        {% if saved %}🔖{% else %}📑{% endif %}
+      </button>
+    </div>
+  </div>
+
+  <div class="card comments-full">
+    <h3 class="card-title">Comments</h3>
+    <div class="comment-input-row">
+      {% avatar request.user 'xs' %}
+      <input type="text" class="reel-comment-input" placeholder="Write a comment…" data-reel-id="{{ reel.id }}" data-csrf="{{ csrf_token }}" data-parent-id="" maxlength="300" />
+      <button class="btn btn-sm btn-primary reel-comment-submit" data-reel-id="{{ reel.id }}">Post</button>
+    </div>
+    <div class="comments-list" id="reel-comment-list-{{ reel.id }}">
+      {% for comment in comments %}
+        {% include 'core/_reel_comment_item.html' with comment=comment liked_comment_ids=liked_comment_ids %}
+        {% for reply in comment.replies.all %}
+          {% include 'core/_reel_comment_item.html' with comment=reply liked_comment_ids=liked_comment_ids is_reply=True %}
+        {% endfor %}
+      {% empty %}
+      <div class="empty-state small">No comments yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'core/base.html' %}
+{% block title %}Saved — SocialMini{% endblock %}
+{% block content %}
+<div class="feed-layout">
+  <div class="feed-main">
+    <h2 class="page-title">Saved</h2>
+
+    <div class="explore-tabs">
+      <a href="{% url 'saved_posts' %}" class="tab-btn {% if not active_collection %}active{% endif %}">All Saved</a>
+      {% for c in collections %}
+      <a href="?collection={{ c.id }}" class="tab-btn {% if active_collection == c.id %}active{% endif %}">{{ c.name }}</a>
+      {% endfor %}
+    </div>
+
+    <form method="post" action="{% url 'collection_create' %}" class="collection-create-form">
+      {% csrf_token %}
+      <input type="text" name="name" placeholder="New collection name…" maxlength="60" />
+      <button type="submit" class="btn btn-sm btn-outline">Create</button>
+    </form>
+
+    {% if saved_items %}
+      {% for item in saved_items %}
+        {% if item.type == 'post' %}
+          {% include 'core/_post_card.html' with post=item.obj %}
+        {% else %}
+          {% include 'core/_reel_card.html' with reel=item.obj %}
+        {% endif %}
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🔖</div>
+        <h3>Nothing saved yet</h3>
+        <p>Tap the save icon on any post or reel to bookmark it here.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const likedIds = new Set([{% for pid in liked_post_ids %}{{ pid }},{% endfor %}]);
+document.querySelectorAll('.like-btn').forEach(btn => {
+  const pid = parseInt(btn.dataset.postId);
+  if (likedIds.has(pid)) { btn.classList.add('liked'); btn.querySelector('.like-icon').textContent = '♥'; }
+});
+
+const likedReelIds = new Set([{% for rid in liked_reel_ids %}{{ rid }},{% endfor %}]);
+document.querySelectorAll('.reel-like-btn').forEach(btn => {
+  const rid = parseInt(btn.dataset.reelId);
+  if (likedReelIds.has(rid)) {
+    btn.classList.add('liked');
+    const icon = btn.querySelector('.reel-like-icon');
+    if (icon) icon.textContent = '♥';
+  }
+});
+</script>
+{% endblock %}

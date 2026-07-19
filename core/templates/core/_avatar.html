@@ -1,0 +1,7 @@
+{% if profile.avatar %}
+<div class="avatar-{{ size }} avatar-img-wrap {% if profile.is_premium %}avatar-premium{% endif %}">
+  <img src="{{ profile.avatar.url }}" alt="" class="avatar-img" />
+</div>
+{% else %}
+<div class="avatar-{{ size }} {% if profile.is_premium %}avatar-premium{% endif %}" style="{% if profile.avatar_color_secondary %}background:linear-gradient(135deg,{{ profile.avatar_color }},{{ profile.avatar_color_secondary }});{% else %}background:{{ profile.avatar_color|default:'#3b82f6' }};{% endif %}">{{ user.username|first|upper }}</div>
+{% endif %}

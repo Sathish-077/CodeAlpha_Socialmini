@@ -1,0 +1,80 @@
+{% extends 'core/base.html' %}
+{% load core_extras %}
+{% block title %}Post by @{{ post.author.username }} — SocialMini{% endblock %}
+{% block content %}
+<div class="narrow-layout">
+  <a href="javascript:history.back()" class="back-link">← Back</a>
+
+  <div class="card post-card" id="post-{{ post.id }}">
+    <div class="post-header">
+      <a href="{% url 'profile' username=post.author.username %}" class="post-author">
+        {% avatar post.author 'sm' %}
+        <div>
+          <strong>{{ post.author.get_full_name|default:post.author.username }}{% if post.author.profile.is_premium %} <span class="premium-badge" title="Premium">👑</span>{% endif %}</strong>
+          <span class="muted">@{{ post.author.username }} · {{ post.created_at|date:"M d, Y" }}{% if post.location %} · 📍{{ post.location }}{% endif %}</span>
+        </div>
+      </a>
+      {% if post.author != request.user %}
+      <button class="btn follow-btn {% if is_following %}btn-following{% else %}btn-outline{% endif %}"
+              data-username="{{ post.author.username }}"
+              data-following="{{ is_following|lower }}">
+        {% if is_following %}Following{% else %}Follow{% endif %}
+      </button>
+      {% else %}
+      <a href="{% url 'edit_post' post_id=post.id %}" class="btn btn-outline btn-sm">Edit</a>
+      {% endif %}
+    </div>
+    <div class="post-body">
+      {% if post.content %}<p>{{ post.content|linkify_hashtags }}</p>{% endif %}
+      {% if post.tagged_users.all %}
+      <div class="post-tagged-users">
+        with {% for tu in post.tagged_users.all %}<a href="{% url 'profile' username=tu.username %}">@{{ tu.username }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+      </div>
+      {% endif %}
+      {% if post.video %}
+      <video controls class="post-video" src="{{ post.video.url }}"></video>
+      {% elif post.images.all %}
+      <div class="post-images count-{{ post.images.count }}">
+        {% for img in post.images.all %}<img src="{{ img.image.url }}" alt="" />{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="post-actions">
+      <button class="like-btn action-btn {% if liked %}liked{% endif %}"
+              data-post-id="{{ post.id }}" data-csrf="{{ csrf_token }}">
+        <span class="like-icon">{% if liked %}♥{% else %}♡{% endif %}</span>
+        <span class="like-count">{{ post.likes.count }}</span>
+      </button>
+      <span class="action-btn">💬 {{ comments.count }}</span>
+      <button class="action-btn share-btn" data-post-id="{{ post.id }}" data-share-url="{{ request.scheme }}://{{ request.get_host }}{% url 'post_detail' post_id=post.id %}" data-csrf="{{ csrf_token }}" title="Share">
+        <span>↗</span>
+      </button>
+      <button class="save-btn action-btn post-save-action {% if saved %}saved{% endif %}"
+              data-post-id="{{ post.id }}" data-csrf="{{ csrf_token }}" title="Save">
+        <span class="save-icon">{% if saved %}🔖{% else %}📑{% endif %}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Comments section -->
+  <div class="card comments-full">
+    <h3 class="card-title">Comments</h3>
+    <div class="comment-input-row">
+      {% avatar request.user 'xs' %}
+      <input type="text" class="comment-input" placeholder="Write a comment…"
+             data-post-id="{{ post.id }}" data-csrf="{{ csrf_token }}" data-parent-id="" maxlength="300" />
+      <button class="btn btn-sm btn-primary comment-submit" data-post-id="{{ post.id }}">Post</button>
+    </div>
+    <div class="comments-list" id="comment-list-{{ post.id }}">
+      {% for comment in comments %}
+        {% include 'core/_comment_item.html' with comment=comment liked_comment_ids=liked_comment_ids %}
+        {% for reply in comment.replies.all %}
+          {% include 'core/_comment_item.html' with comment=reply liked_comment_ids=liked_comment_ids is_reply=True %}
+        {% endfor %}
+      {% empty %}
+      <div class="empty-state small">No comments yet. Be the first!</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'core/base.html' %}
+{% load core_extras %}
+{% block title %}Messages — SocialMini{% endblock %}
+{% block content %}
+<div class="narrow-layout">
+  <h2 class="page-title">Messages</h2>
+
+  {% if conversations %}
+    <div class="card conversation-list">
+      {% for convo in conversations %}
+      <a href="{% url 'conversation' username=convo.partner.username %}" class="conversation-row {% if convo.unread_count > 0 %}unread{% endif %}">
+        {% avatar convo.partner 'sm' %}
+        <div class="conversation-info">
+          <div class="conversation-top">
+            <strong>{{ convo.partner.get_full_name|default:convo.partner.username }}{% if convo.partner.profile.is_premium %} <span class="premium-badge" title="Premium">👑</span>{% endif %}</strong>
+            <span class="muted conversation-time">{{ convo.last_message.created_at|timesince }} ago</span>
+          </div>
+          <p class="conversation-preview muted">
+            {% if convo.last_message.sender == request.user %}You: {% endif %}
+            {% if convo.last_message.reply_to_story_id %}↩️ Replied to a story
+            {% elif convo.last_message.shared_post_id %}↗ Shared a post
+            {% elif convo.last_message.shared_reel_id %}↗ Shared a reel
+            {% else %}{{ convo.last_message.content|truncatechars:60 }}
+            {% endif %}
+          </p>
+        </div>
+        {% if convo.unread_count > 0 %}<span class="unread-dot">{{ convo.unread_count }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">💬</div>
+      <h3>No messages yet</h3>
+      <p>Visit a profile and tap "Message" to start a conversation.</p>
+      <a href="{% url 'explore' %}" class="btn btn-outline">Find people</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends 'core/base.html' %}
+{% block title %}Edit Profile — SocialMini{% endblock %}
+{% block content %}
+<div class="narrow-layout">
+  <div class="card">
+    <h2 class="card-title">Edit Profile</h2>
+    <form method="post" class="edit-form" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Cover photo</label>
+        {{ form.cover_photo }}
+      </div>
+      <div class="avatar-preview-row">
+        <div class="avatar-xl {% if profile.is_premium %}avatar-premium{% endif %}" id="avatar-preview" style="{% if profile.avatar %}background:none;{% elif profile.avatar_color_secondary %}background:linear-gradient(135deg,{{ profile.avatar_color }},{{ profile.avatar_color_secondary }});{% else %}background:{{ profile.avatar_color|default:'#3b82f6' }};{% endif %}">
+          {% if profile.avatar %}<img src="{{ profile.avatar.url }}" alt="" class="avatar-img" />{% else %}{{ request.user.username|first|upper }}{% endif %}
+        </div>
+        <div>
+          <label>Profile picture</label>
+          {{ form.avatar }}
+        </div>
+        <div>
+          <label>Avatar color (used when no picture is set)</label>
+          {{ form.avatar_color }}
+        </div>
+        {% if form.avatar_color_secondary %}
+        <div>
+          <label>Gradient color <span class="badge-premium-sm">👑</span></label>
+          {{ form.avatar_color_secondary }}
+        </div>
+        {% else %}
+        <div>
+          <label>Gradient color <span class="badge-premium-sm">👑</span></label>
+          <a href="{% url 'premium' %}" class="muted premium-hint">Unlock with Premium</a>
+        </div>
+        {% endif %}
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>First name</label>
+          <input type="text" name="first_name" value="{{ form.initial.first_name }}" />
+        </div>
+        <div class="form-group">
+          <label>Last name</label>
+          <input type="text" name="last_name" value="{{ form.initial.last_name }}" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Bio</label>
+        {{ form.bio }}
+      </div>
+      <div class="form-group">
+        <label>Website</label>
+        {{ form.website }}
+      </div>
+      <div class="form-group checkbox-group">
+        <label>{{ form.is_private }} Private account — only approved followers can see your posts</label>
+      </div>
+      {% if form.errors %}
+      <div class="form-error">
+        {% for field, errors in form.errors.items %}{{ errors|join:" " }} {% endfor %}
+      </div>
+      {% endif %}
+      <div class="form-actions">
+        <a href="{% url 'profile' username=request.user.username %}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const colorInputs = document.querySelectorAll('input[type="color"]');
+const preview = document.getElementById('avatar-preview');
+const [primaryInput, secondaryInput] = colorInputs;
+function updatePreview() {
+  if (!preview || !primaryInput) return;
+  preview.style.background = secondaryInput && secondaryInput.value
+    ? `linear-gradient(135deg, ${primaryInput.value}, ${secondaryInput.value})`
+    : primaryInput.value;
+}
+colorInputs.forEach(input => input.addEventListener('input', updatePreview));
+</script>
+{% endblock %}

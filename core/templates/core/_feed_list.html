@@ -1,0 +1,10 @@
+{% for item in feed_items %}
+  {% if item.type == 'post' %}
+    {% include 'core/_post_card.html' with post=item.obj %}
+  {% else %}
+    {% include 'core/_feed_reel_card.html' with reel=item.obj %}
+  {% endif %}
+{% endfor %}
+{% if has_next %}
+<div class="scroll-sentinel" data-next-url="?{{ next_query }}"></div>
+{% endif %}

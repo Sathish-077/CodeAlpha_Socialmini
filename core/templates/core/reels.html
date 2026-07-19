@@ -1,0 +1,42 @@
+{% extends 'core/base.html' %}
+{% block title %}Reels — SocialMini{% endblock %}
+{% block content %}
+<div class="reels-feed" id="reel-list">
+  {% if reels %}
+    {% include 'core/_reel_list.html' %}
+  {% else %}
+    <div class="empty-state reels-empty">
+      <div class="empty-icon">🎬</div>
+      <h3>No reels yet</h3>
+      <p>Be the first to post one!</p>
+    </div>
+  {% endif %}
+</div>
+
+<label class="reel-create-fab" title="Upload a reel">
+  🎬
+  <input type="file" id="reel-upload-input" accept="video/mp4,video/webm,video/quicktime" hidden />
+</label>
+<form method="post" action="{% url 'reel_create' %}" enctype="multipart/form-data" id="reel-upload-form" hidden>
+  {% csrf_token %}
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const reelInput = document.getElementById('reel-upload-input');
+reelInput?.addEventListener('change', () => {
+  if (!reelInput.files.length) return;
+  const dt = new DataTransfer();
+  dt.items.add(reelInput.files[0]);
+  const form = document.getElementById('reel-upload-form');
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.name = 'video';
+  fileInput.hidden = true;
+  fileInput.files = dt.files;
+  form.appendChild(fileInput);
+  form.submit();
+});
+</script>
+{% endblock %}

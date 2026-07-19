@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="sm-rainbow" x1="4" y1="6" x2="60" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="55%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+
+  <!-- speech bubble -->
+  <path d="M14 8h36a10 10 0 0 1 10 10v18a10 10 0 0 1-10 10H30l-11 10v-10h-5a10 10 0 0 1-10-10V18A10 10 0 0 1 14 8z"
+        stroke="url(#sm-rainbow)" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- house -->
+  <path d="M32 24l9 7v11h-6v-7h-6v7h-6V31z" fill="url(#sm-rainbow)"/>
+
+  <!-- people -->
+  <circle cx="32" cy="19" r="4.5" fill="url(#sm-rainbow)"/>
+  <circle cx="20" cy="23" r="4" fill="url(#sm-rainbow)" opacity=".85"/>
+  <circle cx="44" cy="23" r="4" fill="url(#sm-rainbow)" opacity=".85"/>
+
+  <!-- sparkles -->
+  <path d="M50 6l1.6 3.6L55 11l-3.4 1.4L50 16l-1.6-3.6L45 11l3.4-1.4z" fill="url(#sm-rainbow)"/>
+  <path d="M57 14l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="url(#sm-rainbow)"/>
+</svg>

@@ -1,0 +1,20 @@
+{% extends 'core/base.html' %}
+{% block title %}Archived posts — SocialMini{% endblock %}
+{% block content %}
+<div class="feed-layout">
+  <div class="feed-main">
+    <h2 class="page-title">Archived posts</h2>
+    <p class="muted">Only you can see these. Unarchive a post to bring it back to your profile.</p>
+    {% if posts %}
+      {% for post in posts %}
+        {% include 'core/_post_card.html' %}
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🗄</div>
+        <h3>No archived posts</h3>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

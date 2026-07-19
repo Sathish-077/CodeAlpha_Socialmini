@@ -1,0 +1,103 @@
+{% load static %}
+{% load core_extras %}
+<article class="card post-card" id="post-{{ post.id }}">
+  <div class="post-header">
+    <a href="{% url 'profile' username=post.author.username %}" class="post-author">
+      {% avatar post.author 'sm' %}
+      <div>
+        <strong>{{ post.author.get_full_name|default:post.author.username }}{% if post.author.profile.is_premium %} <span class="premium-badge" title="Premium">👑</span>{% endif %}</strong>
+        <span class="muted">@{{ post.author.username }} · {{ post.created_at|timesince }} ago{% if post.location %} · 📍{{ post.location }}{% endif %}{% if post.is_sponsored %} · Sponsored{% endif %}</span>
+      </div>
+    </a>
+    <div class="post-header-actions">
+      {% if post.author == request.user %}
+      <a href="{% url 'edit_post' post_id=post.id %}" class="btn-ghost btn-sm" title="Edit post">✎</a>
+      <form method="post" action="{% url 'archive_post' post_id=post.id %}" class="archive-form">
+        {% csrf_token %}
+        <button type="submit" class="btn-ghost btn-sm" title="{% if post.is_archived %}Unarchive{% else %}Archive{% endif %}">{% if post.is_archived %}📤{% else %}🗄{% endif %}</button>
+      </form>
+      <form method="post" action="{% url 'delete_post' post_id=post.id %}" class="delete-form">
+        {% csrf_token %}
+        <button type="submit" class="btn-ghost btn-sm delete-post-btn" title="Delete post">✕</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="post-body">
+    {% if post.content %}<p>{{ post.content|linkify_hashtags }}</p>{% endif %}
+    {% if post.tagged_users.all %}
+    <div class="post-tagged-users">
+      with {% for tu in post.tagged_users.all %}<a href="{% url 'profile' username=tu.username %}">@{{ tu.username }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+    {% if post.video %}
+    <video controls class="post-video" src="{{ post.video.url }}"></video>
+    {% elif post.images.all %}
+    <div class="post-carousel" data-carousel>
+      <div class="post-images count-{{ post.images.count }}">
+        {% for img in post.images.all %}<img src="{{ img.image.url }}" alt="" loading="lazy" />{% endfor %}
+      </div>
+      {% if post.images.count > 1 %}
+      <button type="button" class="carousel-arrow prev" aria-label="Previous image">‹</button>
+      <button type="button" class="carousel-arrow next" aria-label="Next image">›</button>
+      <div class="carousel-dots">
+        {% for img in post.images.all %}<span class="carousel-dot {% if forloop.first %}active{% endif %}"></span>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="post-actions">
+    <button class="like-btn action-btn {% if post.id in liked_post_ids %}liked{% endif %}"
+            data-post-id="{{ post.id }}"
+            data-csrf="{{ csrf_token }}">
+      <span class="like-icon">{% if post.id in liked_post_ids %}♥{% else %}♡{% endif %}</span>
+      <span class="like-count">{{ post.likes.count }}</span>
+    </button>
+
+    <a href="{% url 'post_detail' post_id=post.id %}" class="action-btn comment-toggle">
+      <span>💬</span>
+      <span class="comment-count-{{ post.id }}">{{ post.comments.count }}</span>
+    </a>
+
+    <button class="action-btn share-btn" data-post-id="{{ post.id }}" data-share-url="{{ request.scheme }}://{{ request.get_host }}{% url 'post_detail' post_id=post.id %}" data-csrf="{{ csrf_token }}" title="Share">
+      <span>↗</span>
+    </button>
+
+    <button class="save-btn action-btn post-save-action {% if post.id in saved_post_ids %}saved{% endif %}"
+            data-post-id="{{ post.id }}" data-csrf="{{ csrf_token }}" title="Save">
+      <span class="save-icon">{% if post.id in saved_post_ids %}🔖{% else %}📑{% endif %}</span>
+    </button>
+  </div>
+
+  <!-- Inline comment box -->
+  <div class="comment-box" id="comments-{{ post.id }}">
+    <div class="comment-input-row">
+      {% avatar request.user 'xs' %}
+      <input type="text" class="comment-input" placeholder="Add a comment…"
+             data-post-id="{{ post.id }}" data-csrf="{{ csrf_token }}" data-parent-id="" maxlength="300" />
+      <button class="btn btn-sm btn-primary comment-submit" data-post-id="{{ post.id }}">Post</button>
+    </div>
+    <div class="comments-list" id="comment-list-{{ post.id }}">
+      {% for comment in post.comments.all|slice:":3" %}
+        {% if not comment.parent_id %}
+        <div class="comment-item" id="comment-{{ comment.id }}">
+          {% avatar comment.author 'xs' %}
+          <div class="comment-body">
+            <a href="{% url 'profile' username=comment.author.username %}"><strong>{{ comment.author.username }}{% if comment.author.profile.is_premium %} <span class="premium-badge" title="Premium">👑</span>{% endif %}</strong></a>
+            <span class="comment-content">{{ comment.content }}</span>{% if comment.edited %} <span class="muted comment-edited">(edited)</span>{% endif %}
+          </div>
+          {% if comment.author == request.user %}
+          <button class="btn-ghost delete-comment-btn" data-comment-id="{{ comment.id }}" data-csrf="{{ csrf_token }}">✕</button>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+      {% if post.comments.count > 3 %}
+      <a href="{% url 'post_detail' post_id=post.id %}" class="view-all-comments">View all {{ post.comments.count }} comments</a>
+      {% endif %}
+    </div>
+  </div>
+</article>

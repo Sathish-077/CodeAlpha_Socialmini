@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}SocialMini{% endblock %}</title>
+  {% load static %}
+  {% load core_extras %}
+  <script>
+    (function () {
+      var stored = localStorage.getItem('theme');
+      var theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'core/css/main.css' %}" />
+  <link rel="icon" type="image/svg+xml" href="{% static 'core/img/logo.svg' %}" />
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="{% url 'feed' %}" class="nav-logo">
+        <img src="{% static 'core/img/logo.svg' %}" alt="" class="brand-icon" />
+        <span><span class="brand-wordmark-social">social</span><span class="brand-wordmark-mini">mini</span></span>
+      </a>
+      <div class="nav-search">
+        <form action="{% url 'search' %}" method="get" autocomplete="off">
+          <input type="text" name="q" id="nav-search-input" placeholder="Search people, posts, #tags..." value="{{ request.GET.q }}" />
+          <button type="submit">⌕</button>
+        </form>
+        <div id="nav-search-dropdown" class="nav-search-dropdown hidden"></div>
+      </div>
+      <div class="nav-links">
+        <a href="{% url 'feed' %}" class="nav-icon {% if request.resolver_match.url_name == 'feed' %}active{% endif %}" title="Home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+        </a>
+        <a href="{% url 'explore' %}" class="nav-icon {% if request.resolver_match.url_name == 'explore' %}active{% endif %}" title="Explore">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </a>
+        <a href="{% url 'reels_feed' %}" class="nav-icon {% if request.resolver_match.url_name == 'reels_feed' or request.resolver_match.url_name == 'reel_detail' %}active{% endif %}" title="Reels">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>
+        </a>
+        <a href="{% url 'saved_posts' %}" class="nav-icon {% if request.resolver_match.url_name == 'saved_posts' %}active{% endif %}" title="Saved">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        </a>
+        <a href="{% url 'inbox' %}" class="nav-icon {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'conversation' %}active{% endif %}" title="Messages">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          {% if unread_messages_count > 0 %}<span class="nav-badge">{{ unread_messages_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'notifications' %}" class="nav-icon {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          {% if unread_notifications_count > 0 %}<span class="nav-badge">{{ unread_notifications_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'premium' %}" class="nav-icon {% if request.resolver_match.url_name == 'premium' %}active{% endif %} {% if user.profile.is_premium %}nav-icon-premium{% endif %}" title="Premium">
+          <span aria-hidden="true">👑</span>
+        </a>
+        <button type="button" class="nav-icon theme-toggle-btn" title="Toggle theme" aria-label="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+        <span class="nav-divider"></span>
+        <a href="{% url 'profile' username=user.username %}" class="nav-avatar" title="{{ user.username }}">
+          {% avatar user 'sm' %}
+        </a>
+        <a href="{% url 'logout' %}" class="nav-icon" title="Sign out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </a>
+      </div>
+    </div>
+  </nav>
+  {% else %}
+  <button type="button" class="theme-toggle-btn theme-toggle-floating" title="Toggle theme" aria-label="Toggle theme">
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+  </button>
+  {% endif %}
+
+  <main class="main-content {% if not user.is_authenticated %}auth-page{% endif %}{% if request.resolver_match.url_name == 'reels_feed' or request.resolver_match.url_name == 'reel_detail' %} reels-page{% endif %}">
+    {% if messages %}
+      {% for msg in messages %}
+        <div class="toast">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{% static 'core/js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
